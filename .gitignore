@@ -1,0 +1,7 @@
+# Downloaded catalogs, images, and generated manifests are kept outside Git.
+/data/
+
+# Local Python environment and cache files.
+.venv/
+__pycache__/
+*.py[cod]
