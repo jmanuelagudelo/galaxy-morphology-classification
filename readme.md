@@ -317,6 +317,21 @@ evaluaron sobre exactamente las mismas imágenes.
 | CNN original (v1) | 0.7536 | 0.7720 | 0.7508 | 0.7772 | 0.7244 |
 | CNN de cuatro bloques (v2) | **0.8170** | **0.8165** | **0.8096** | **0.8470** | **0.7723** |
 
+Los aciertos, desglosados por etiqueta real, muestran dónde se produce la
+diferencia:
+
+| Etiqueta real | CNN v1: aciertos | CNN v2: aciertos | Diferencia v2 − v1 |
+|---|---:|---:|---:|
+| `spiral_arms_no` | 4,048 / 5,829 (69.45%) | **4,771 / 5,829 (81.85%)** | **+723** |
+| `spiral_arms_yes` | **3,050 / 3,590 (84.96%)** | 2,924 / 3,590 (81.45%) | −126 |
+| **Total** | 7,098 / 9,419 (75.36%) | **7,695 / 9,419 (81.70%)** | **+597** |
+
+La v2 acierta 597 galaxias más en total, aunque la v1 acierta 126 más de las
+que sí tienen brazos espirales. La ventaja global de v2 se debe a que acierta
+723 galaxias más de la clase `spiral_arms_no`; por eso, la elección favorece a
+v2 según exactitud balanceada y F1 macro, pero depende del costo que se asigne
+a cada tipo de error.
+
 En esta comparación, la v2 mejora el F1 macro en 5.89 puntos porcentuales y
 la exactitud en 6.34 puntos. También aumenta el F1 de ambas clases. Para
 `spiral_arms_yes`, el recall baja de 0.8496 a 0.8145, mientras la precisión
