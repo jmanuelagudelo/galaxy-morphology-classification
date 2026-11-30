@@ -86,17 +86,16 @@ mantenerse apartado durante el entrenamiento y la selección de ajustes.
 
 ### Revisión visual de las etiquetas
 
-Antes de entrenar, conviene mirar ejemplos reales de ambas clases. El archivo `test.py` toma cuatro galaxias al azar de cada clase en `validation.csv` con una semilla fija y genera una cuadrícula horizontal de dos filas por cuatro columnas: una fila para cada clase y cuatro galaxias en cada fila. Cada imagen
-muestra su identificador, la fracción de consenso y el número de votos para la pregunta sobre brazos espirales.
+Antes de entrenar, conviene mirar ejemplos reales de ambas clases. El archivo
+`tmp.py` toma cuatro galaxias al azar de cada clase en `validation.csv` con una
+semilla fija y genera una cuadrícula horizontal de dos filas por cuatro
+columnas. Cada imagen muestra su identificador y la fracción de consenso.
+Además, el script imprime el cruce del catálogo Parquet con las imágenes de las
+partes 1, 2 y 3, y compara los conteos, las clases y los votos disponibles.
 
 ```bash
-python3 test.py
+python3 tmp.py
 ```
-
-<!---
-
-Revisar y corregir este segmento
--->
 
 La figura se guarda en `data/sample_images/validation_sample.png`. La carpeta `data/` permanece ignorada por Git excepto esta imagen pequeña, que se incluye para documentar visualmente el conjunto. La cuadrícula sirve para comprobar las rutas y entender qué aspecto tienen las muestras, no demuestra por sí sola que cada
 etiqueta sea correcta. Las etiquetas representan el consenso de voluntarios y
@@ -305,6 +304,55 @@ entrenar ni seleccionar modelos.
 
 El resumen numérico, los reportes por clase y las predicciones están en
 `data/processed/models/model_comparison_validation/validation/`.
+
+## Selección de la v2 y ampliación de datos
+
+La CNN v2 queda como arquitectura candidata para la siguiente etapa porque
+superó a la CNN original en la comparación sobre el mismo conjunto de
+validación: el F1 macro pasó de 0.7507 a 0.8102 y la exactitud de 0.7543 a
+0.8177. Esta decisión se basa en validación; el rendimiento final de la v2
+todavía debe medirse con datos de prueba independientes.
+
+El cruce de las imágenes de las tres partes con el catálogo Parquet encontró
+272,725 identificadores PNG únicos. De ellos, 216,362 coinciden con el
+catálogo; 56,363 no tienen registro y 95,201 coincidencias no tienen una
+etiqueta que cumpla el criterio del proyecto (más de 0 votos y consenso
+≥ 0.7). El pool supervisado resultante contiene 121,161 galaxias etiquetadas.
+
+| Conjunto | `spiral_arms_no` | `spiral_arms_yes` | Total | Proporción no / sí |
+|---|---:|---:|---:|---:|
+| `train.csv` histórico (partes 1 y 2) | 31,837 | 20,009 | 51,846 | 61.41% / 38.59% |
+| Pool etiquetado completo (partes 1 y 2) | 45,482 | 28,584 | 74,066 | 61.41% / 38.59% |
+| Aporte etiquetado de la parte 3 | 29,143 | 17,952 | 47,095 | 61.88% / 38.12% |
+| Pool etiquetado completo (partes 1, 2 y 3) | 74,625 | 46,536 | 121,161 | 61.59% / 38.41% |
+
+La parte 3 aporta 47,095 ejemplos etiquetados: el pool completo crece un
+63.6% frente a las partes 1 y 2. Ambas clases aumentan en proporciones
+similares (+64.08% para `spiral_arms_no` y +62.80% para `spiral_arms_yes`),
+por lo que el balance de clases cambia poco: la proporción de `spiral_arms_no`
+sube 0.18 puntos porcentuales. El aumento ofrece más ejemplos para entrenar
+la v2 sin alterar sustancialmente la composición de clases.
+
+En el pool combinado, el promedio de votos por galaxia es algo menor que en el
+pool anterior: pasa de 3.617 a 3.379 para `spiral_arms_no` y de 12.641 a
+11.855 para `spiral_arms_yes`. La mediana se mantiene en 2 y 4 votos,
+respectivamente, y el consenso medio permanece cercano (0.973→0.975 y
+0.949→0.950). Por tanto, la nueva muestra conserva un nivel de consenso
+similar bajo el filtro aplicado, aunque incorpora ejemplos con menos votos en
+promedio.
+
+### Próxima etapa: reentrenamiento y evaluación independiente
+
+Se reentrenará la v2 con un nuevo manifiesto de datos construido a partir de
+las imágenes etiquetadas de las partes 1, 2 y 3. Se conservarán los archivos
+y resultados actuales para mantener la trazabilidad. Antes de entrenar se
+deben definir nuevas particiones de entrenamiento, validación y prueba. Como
+el `test.csv` anterior ya fue consultado y la validación se usó para elegir la
+arquitectura, la evaluación final debe usar un test nuevo que no intervenga en
+el entrenamiento ni en la selección de hiperparámetros. Puede reservarse una
+porción de los datos de la parte 3 para ese test; si se incorporan todos los
+datos de las tres partes al entrenamiento, se necesitará una fuente de prueba
+independiente.
 
 ## Referencias
 
