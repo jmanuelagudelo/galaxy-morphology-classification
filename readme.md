@@ -218,11 +218,10 @@ perjudiciales en general: para probar esa hipótesis haría falta ajustar de
 forma controlada el entrenamiento y evaluar el filtro también sobre un
 conjunto de validación definido de manera coherente.
 
-Por ahora, la línea base sigue siendo la opción más sólida de las tres para el
-clasificador binario. La corrida de 5 votos sirve como comparación exploratoria,
-no como reemplazo de la línea base. Estas métricas son de validación y no
-reemplazan una evaluación final independiente; la prueba original ya se usó
-para evaluar la línea base.
+Entre esos tres experimentos, la línea base sigue siendo la opción más sólida.
+La corrida de 5 votos sirve como comparación exploratoria, no como reemplazo de
+la línea base. Estas métricas son de validación y no reemplazan una evaluación
+final independiente; la prueba original ya se usó para evaluar la línea base.
 
 ![Historial de entrenamiento de la línea base](data/processed/models/training_history.png)
 
@@ -233,6 +232,79 @@ para evaluar la línea base.
 Los resúmenes, configuraciones e historiales están en
 `data/processed/experiments/20261130_014352/` y
 `data/processed/experiments/20261130_112631/`.
+
+## Segunda versión: CNN con cuatro bloques convolucionales
+
+El archivo `train_cnn_v2.py` se creó como una copia independiente de
+`train_cnn.py`. Conserva el conjunto de datos, el preprocesamiento de imágenes
+a 128 × 128 RGB, los lotes de 32, la pérdida con pesos de clase, Adam, la tasa
+de aprendizaje 0.001, la semilla 42 y la parada temprana basada en la pérdida
+de validación. Los resultados se guardan por separado en
+`spiral_arms_cnn_v2.pt` y `training_history_v2.csv`; el checkpoint identifica
+la arquitectura como `cnn_4blocks_bn_v2`.
+
+El cambio principal fue aumentar la capacidad de la red para aprender patrones
+visuales en varias escalas. La CNN original tiene tres bloques convolucionales
+con 16, 32 y 64 canales. La v2 usa cuatro bloques con 16, 32, 64 y 128 canales;
+cada bloque aplica convolución 3 × 3, BatchNorm, ReLU y MaxPool. Después usa
+agrupación adaptativa y una cabeza clasificadora con una capa intermedia de 64
+unidades y dropout de 0.3, antes de producir los puntajes de las dos clases.
+Esta arquitectura tiene 106,066 parámetros entrenables para la clasificación
+binaria. El objetivo fue comprobar si una red con mayor capacidad y una cabeza
+intermedia podía mejorar la detección de estructuras espirales. Como se
+cambiaron varios componentes de la arquitectura a la vez, esta comparación
+mide el efecto del conjunto de cambios y no permite atribuir la mejora a un
+componente individual.
+
+La v2 se configuró para un máximo de 15 épocas y mantuvo la paciencia en 3. La
+corrida terminó tras completar 9 épocas por parada temprana. El checkpoint
+seleccionado fue el de la época 6, que tuvo la menor pérdida de validación
+(0.4011); las épocas 7, 8 y 9 no la mejoraron. El entrenamiento no usó
+`test.csv`.
+
+## Comparación de la CNN v2 con la línea base
+
+`metrics.py` puede cargar los dos checkpoints y sus historiales, reconocer la
+arquitectura guardada en cada checkpoint y producir matrices de confusión,
+reportes por clase y curvas de entrenamiento en carpetas separadas. La
+comparación se hizo sobre las mismas 11,110 filas de `validation.csv` para
+ambos modelos:
+
+```bash
+python3 metrics.py --compare --split validation
+```
+
+| Modelo | Exactitud | Exactitud balanceada | F1 macro |
+|---|---:|---:|---:|
+| CNN original: tres bloques | 0.7543 | 0.7667 | 0.7507 |
+| CNN v2: cuatro bloques y cabeza intermedia | **0.8177** | **0.8148** | **0.8102** |
+
+En esta validación, la v2 aumentó el F1 macro en 0.0596 (5.96 puntos
+porcentuales) y la exactitud en 0.0635 (6.35 puntos porcentuales). El F1 por
+clase también subió: de 0.7807 a 0.8480 para `spiral_arms_no` y de 0.7206 a
+0.7725 para `spiral_arms_yes`. El recall de `spiral_arms_yes` bajó levemente,
+de 0.8211 a 0.8018, mientras su precisión aumentó de 0.6420 a 0.7453.
+
+Los resultados favorecen a la v2 como candidata según validación. No son una
+evaluación final independiente: el `test.csv` actual ya se usó para evaluar la
+CNN original y no se empleó para esta comparación. Para informar el desempeño
+final de la v2 se debe reservar un conjunto de prueba nuevo, no usado para
+entrenar ni seleccionar modelos.
+
+### Matrices de confusión en validación
+
+![Matriz de confusión de la CNN original en validación](data/processed/models/model_comparison_validation/validation/baseline/confusion_matrix.png)
+
+![Matriz de confusión de la CNN v2 en validación](data/processed/models/model_comparison_validation/validation/v2/confusion_matrix.png)
+
+### Historiales de entrenamiento
+
+![Historial de entrenamiento de la CNN original](data/processed/models/model_comparison_validation/validation/baseline/training_history.png)
+
+![Historial de entrenamiento de la CNN v2](data/processed/models/model_comparison_validation/validation/v2/training_history.png)
+
+El resumen numérico, los reportes por clase y las predicciones están en
+`data/processed/models/model_comparison_validation/validation/`.
 
 ## Referencias
 
