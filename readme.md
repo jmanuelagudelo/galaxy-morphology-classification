@@ -65,12 +65,70 @@ python filterdata.py
 
 El manifiesto y los reportes se guardan en `data/processed/`. Antes de entrenar se revisarán los conteos de clases y ejemplos de imágenes para comprobar la calidad del emparejamiento y de las etiquetas.
 
+### Partición para entrenamiento, validación y prueba
+
+El script `split_data.py` lee el manifiesto y crea tres particiones con las
+mismas columnas y rutas de imagen. La división es estratificada por `label`,
+para conservar proporciones similares de las clases en cada grupo, y usa una
+semilla fija (`42`) para que el resultado sea reproducible. Las imágenes no se
+copian ni se mueven: cada CSV contiene las rutas de las imágenes originales.
+
+- `train.csv` (70%): ejemplos usados para ajustar los pesos de la CNN.
+- `validation.csv` (15%): ejemplos para revisar el aprendizaje y elegir ajustes.
+- `test.csv` (15%): conjunto reservado para la evaluación final.
+
+Antes de guardar las particiones, el script comprueba que los identificadores
+no estén duplicados, que las etiquetas sean 0 o 1 y que las rutas de imagen
+existan. Imprime los conteos por clase y por partición para poder revisar el
+resultado.
+
+```bash
+python3 split_data.py
+```
+
+Los tres CSV se guardan en `data/processed/`. El conjunto de prueba debe
+mantenerse apartado durante el entrenamiento y la selección de ajustes.
+
+### Revisión visual de las etiquetas
+
+Antes de entrenar, conviene mirar ejemplos reales de ambas clases. El archivo
+`test.py` toma cuatro galaxias al azar de cada clase en `validation.csv` con una
+semilla fija y genera una cuadrícula horizontal de dos filas por cuatro
+columnas: una fila para cada clase y cuatro galaxias en cada fila. Cada imagen
+muestra su identificador, la fracción de consenso y el número de votos para la
+pregunta sobre brazos espirales.
+
+```bash
+python3 test.py
+```
+
+La figura se guarda en
+`data/sample_images/validation_sample.png`. La carpeta `data/` permanece
+ignorada por Git excepto esta imagen pequeña, que se incluye para documentar
+visualmente el conjunto. La cuadrícula sirve para comprobar las rutas y
+entender qué aspecto tienen las muestras; no demuestra por sí sola que cada
+etiqueta sea correcta. Las etiquetas representan el consenso de voluntarios y
+la pregunta de Galaxy Zoo se refiere a brazos espirales observados.
+
+La cuadrícula también hace visible una limitación de la regla actual: algunas
+galaxias pueden tener una fracción de consenso alta basada en muy pocos votos.
+Un consenso de 1.00 con un solo voto no ofrece la misma evidencia que 1.00 con
+muchos votos. En esta primera versión se exige consenso de 0.7 y al menos un
+voto, pero todavía no se fija un mínimo mayor de respuestas. Antes de entrenar
+conviene comparar los conteos y las etiquetas al imponer un mínimo de votos
+para esta pregunta. Esa decisión debe documentarse porque cambia el conjunto
+de entrenamiento.
+
+![Muestras de validación de ambas clases](data/sample_images/validation_sample.png)
+
 ## Estado del proyecto
 
 - [x] Descargar y explorar el catálogo de voluntarios GZD-5.
 - [x] Preparar un script inicial para enlazar imágenes y etiquetas.
 - [ ] Revisar el manifiesto y el balance entre clases.
-- [ ] Crear particiones de entrenamiento, validación y prueba.
+- [x] Escribir el script para crear particiones reproducibles 70/15/15.
+- [ ] Generar y revisar las particiones de entrenamiento, validación y prueba.
+- [x] Crear una cuadrícula visual de ejemplos de validación por clase.
 - [ ] Entrenar y evaluar una CNN de referencia.
 - [ ] Comparar resultados y ampliar gradualmente el problema.
 

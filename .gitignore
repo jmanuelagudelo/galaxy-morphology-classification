@@ -1,5 +1,8 @@
 # Downloaded catalogs, images, and generated manifests are kept outside Git.
-/data/
+/data/*
+!/data/sample_images/
+/data/sample_images/*
+!/data/sample_images/validation_sample.png
 
 # Local Python environment and cache files.
 .venv/
