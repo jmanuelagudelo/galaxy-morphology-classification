@@ -1,0 +1,23 @@
+{
+  "max_hours": 8.0,
+  "baseline": {
+    "image_size": 128,
+    "batch_size": 32,
+    "max_epochs": 10,
+    "patience": 3,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0,
+    "min_votes": 1,
+    "consensus_threshold": 0.7,
+    "seed": 42,
+    "num_workers": 2,
+    "device": "cpu"
+  },
+  "experiments": [
+    {
+      "name": "minimum_votes_5",
+      "min_votes": 5
+    }
+  ],
+  "comparison_policy": "Validation only; test.csv is never read."
+}

@@ -1,0 +1,3 @@
+experiment,status,image_size,learning_rate,weight_decay,min_votes,seconds,run_dir,best_epoch,validation_loss,validation_accuracy,validation_balanced_accuracy,validation_macro_f1,train_accuracy,train_macro_f1,epochs_completed
+baseline_reference,reference,128,0.001,0.0,1,0.0,data/processed/experiments/20261130_112631/baseline_reference,10,0.47419828586917434,0.7542754275427542,0.7666916010864762,0.7506590165806086,0.763453304015739,0.7583947073624917,10
+minimum_votes_5,completed,128,0.001,0.0,5,699.8,data/processed/experiments/20261130_112631/minimum_votes_5,1,0.5792643202413427,0.6847884788478847,0.7115825678664724,0.6841538699930875,0.6467104873571387,0.6419409825921376,4

@@ -1,0 +1,28 @@
+Dispositivo: cpu
+Tamaño de imagen: 128 x 128 RGB
+Entrenamiento: 16,887 | validación: 11,110
+Clases: 2 | lotes de 32
+Tasa de aprendizaje: 0.001 | weight decay: 0.0
+Ejemplos por clase en entrenamiento:
+class_name
+spiral_arms_yes    9751
+spiral_arms_no     7136
+
+Votos disponibles para la pregunta (entrenamiento):
+count    16887.0
+mean        17.7
+std         16.2
+min          5.0
+25%          6.0
+50%         10.0
+75%         27.0
+max        220.0
+Época 01/10 | loss train/val: 0.6229/0.5793 | acc train/val: 0.647/0.685 | F1 macro val: 0.684
+  Mejor modelo de validación guardado.
+Época 02/10 | loss train/val: 0.5242/0.7642 | acc train/val: 0.762/0.578 | F1 macro val: 0.566
+Época 03/10 | loss train/val: 0.5119/0.7318 | acc train/val: 0.768/0.595 | F1 macro val: 0.586
+Época 04/10 | loss train/val: 0.5044/0.5798 | acc train/val: 0.774/0.693 | F1 macro val: 0.693
+Parada temprana: la pérdida de validación dejó de mejorar.
+Historial de entrenamiento: /home/manuel-agudelo/udea/Mineria-de-Datos/Galaxy-clasificator/data/processed/experiments/20261130_112631/minimum_votes_5/training_history.csv
+Mejores pesos guardados en: /home/manuel-agudelo/udea/Mineria-de-Datos/Galaxy-clasificator/data/processed/experiments/20261130_112631/minimum_votes_5/model.pt
+El conjunto test.csv no se utilizó; queda reservado para la evaluación final.

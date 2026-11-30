@@ -40,6 +40,20 @@
 /data/processed/experiments/20261130_014352/weight_decay_0p0001/logs/*
 !/data/processed/experiments/20261130_014352/weight_decay_0p0001/logs/train.log
 
+# Keep the completed minimum-vote comparison artifacts referenced in the README.
+!/data/processed/experiments/20261130_112631/
+/data/processed/experiments/20261130_112631/*
+!/data/processed/experiments/20261130_112631/experiments_summary.csv
+!/data/processed/experiments/20261130_112631/pipeline_config.json
+!/data/processed/experiments/20261130_112631/minimum_votes_5/
+/data/processed/experiments/20261130_112631/minimum_votes_5/*
+!/data/processed/experiments/20261130_112631/minimum_votes_5/config.json
+!/data/processed/experiments/20261130_112631/minimum_votes_5/training_history.csv
+!/data/processed/experiments/20261130_112631/minimum_votes_5/training_history.png
+!/data/processed/experiments/20261130_112631/minimum_votes_5/logs/
+/data/processed/experiments/20261130_112631/minimum_votes_5/logs/*
+!/data/processed/experiments/20261130_112631/minimum_votes_5/logs/train.log
+
 # Local Python environment and cache files.
 .venv/
 __pycache__/

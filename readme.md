@@ -132,7 +132,7 @@ El flujo dentro del script es explícito:
 5. Al final de cada época calcula métricas de entrenamiento y validación. La pérdida de validación elige qué pesos guardar; si deja de mejorar durante tres épocas, se detiene el entrenamiento.
 6. Guarda los mejores pesos en `data/processed/models/spiral_arms_cnn.pt` y las métricas por época en `training_history.csv`. El conjunto de prueba queda reservado para una evaluación posterior.
 
-El primer ajuste usa imágenes de 128 × 128, hasta 10 épocas y semilla 42. Es una configuración inicial para aprender y verificar el flujo, más adelante se compararán tamaños de imagen y ajustes. Este script no aplica aumentos de datos ni usa pesos preentrenados, para que el primer experimento sea más fácil de
+El primer ajuste usa imágenes de 128 × 128, hasta 10 épocas y semilla 42. Es una configuración inicial para aprender y verificar el flujo. Este script no aplica aumentos de datos ni usa pesos preentrenados, para que el primer experimento sea más fácil de
 interpretar.
 
 
@@ -177,93 +177,62 @@ experimentos nuevos se compararán con validación; para medir imparcialmente el
 modelo elegido después de esos ajustes, se deberá reservar un test nuevo que
 no intervenga en la selección.
 
-## Comparación automatizada de experimentos
+## Comparación de experimentos
 
-El archivo `run_experiments.py` organiza cuatro corridas controladas, cambiando
-una variable respecto a la línea base existente:
+Se compararon dos cambios con la línea base: reducir la tasa de aprendizaje de
+0.001 a 0.0003 y exigir al menos cinco votos para los ejemplos de entrenamiento.
+Se mantuvieron la arquitectura, el tamaño de imagen (128 × 128), la semilla y
+la partición de validación. En el segundo experimento el filtro redujo el
+entrenamiento de 51,846 a 16,887 galaxias; la validación permaneció en 11,110.
+Ninguna de estas corridas utilizó `test.csv`.
 
-| Experimento | Cambio | Estado |
-|---|---|---|
-| `learning_rate_0p0003` | Tasa de aprendizaje 0.0003, frente a 0.001 | Completado: 10 épocas |
-| `weight_decay_0p0001` | Regularización L2 `weight_decay=0.0001` | Interrumpido por el límite: 7 épocas |
-| `minimum_votes_5` | Al menos 5 votos en entrenamiento; consenso ≥0.7 | No iniciado: se agotó el tiempo |
-| `image_size_224` | Resolución de 224 × 224, frente a 128 × 128 | No iniciado: se agotó el tiempo |
+La tabla reporta las métricas de la época con menor pérdida de validación, que
+es el criterio usado para guardar el checkpoint.
 
-La CNN y sus demás parámetros se mantienen iguales. `weight_decay` modifica la
-optimización, no la arquitectura de la red. La corrida de referencia reutiliza
-el checkpoint y el historial ya generados; no vuelve a consumir tiempo de
-entrenamiento. Para el experimento de votos solo se filtran los ejemplos de
-entrenamiento; todas las corridas usan la misma partición de validación para
-que sus métricas sean comparables. El pipeline no abre `test.csv`.
-
-Desde la carpeta raíz del proyecto, inicia la serie con un límite total de ocho
-horas:
-
-```bash
-python3 run_experiments.py
-```
-
-El pipeline detiene una corrida si se alcanza el límite y conserva el historial
-de las épocas completadas. Para cambiar el límite, por ejemplo a diez horas:
-
-```bash
-python3 run_experiments.py --max-hours 10
-```
-
-Cada ejecución crea una carpeta identificada por fecha y hora bajo
-`data/processed/experiments/`. Allí guarda `experiments_summary.csv`, la
-configuración de cada corrida, copias de `train.csv` y `validation.csv`, el
-mejor modelo, el historial, una gráfica de entrenamiento y el registro de
-salida en `logs/train.log`. El resumen compara la época con menor pérdida de
-validación y reporta exactitud, exactitud balanceada y F1 macro. La validación
-se usa para comparar experimentos; el conjunto de prueba no participa en esta
-búsqueda.
-
-### Resultados de la corrida del 30 de noviembre de 2026
-
-La tabla compara la línea base con las corridas que sí comenzaron. Las métricas
-corresponden a la época con menor pérdida de validación, el criterio que usa el
-entrenador para guardar los pesos. La corrida de `weight_decay` es parcial y sus
-métricas son provisionales.
-
-| Modelo | Épocas | Mejor época | Pérdida val. | Exactitud val. | Exactitud balanceada | F1 macro val. |
+| Modelo | Épocas completadas | Mejor época | Pérdida val. | Exactitud val. | Exactitud balanceada | F1 macro val. |
 |---|---:|---:|---:|---:|---:|---:|
-| Línea base: 128 px, LR 0.001, sin `weight_decay` | 10/10 | 10 | 0.4742 | **0.7543** | **0.7667** | **0.7507** |
+| Línea base: LR 0.001, mínimo 1 voto | 10/10 | 10 | **0.4742** | **0.7543** | **0.7667** | **0.7507** |
 | LR 0.0003 | 10/10 | 8 | 0.5037 | 0.7371 | 0.7568 | 0.7351 |
-| `weight_decay=0.0001` | 7/10 | 6 | 0.5094 | 0.7240 | 0.7499 | 0.7231 |
+| Mínimo 5 votos | 4/10* | 1 | 0.5793 | 0.6848 | 0.7116 | 0.6842 |
 
-En esta comparación, la línea base obtuvo las mejores métricas de validación.
-La tasa de aprendizaje 0.0003 no mejoró el resultado. `weight_decay` también
-iba por debajo en su mejor checkpoint guardado, pero la ejecución terminó antes
-de completar las épocas; no se considera una comparación definitiva. Los
-experimentos de 5 votos y 224 px todavía no tienen resultados.
+\* El experimento de cinco votos terminó mediante parada temprana después de
+cuatro épocas; se guardaron los pesos de la primera, que tuvo la menor pérdida
+de validación.
 
-Las curvas muestran la evolución de cada corrida. La curva de `weight_decay`
-solo incluye las épocas que alcanzó antes del límite de ocho horas.
+### Interpretación y conclusión
+
+La línea base obtuvo el mejor resultado de validación. Reducir la tasa de
+aprendizaje disminuyó el F1 macro en 0.0155 puntos (de 0.7507 a 0.7351), así
+que este cambio no mejoró la clasificación con la configuración probada.
+Exigir cinco votos produjo una caída mayor: el F1 macro bajó 0.0665 puntos,
+hasta 0.6842, y la exactitud balanceada pasó de 0.7667 a 0.7116. Con estos
+datos, el filtro de cinco votos no compensó la reducción del conjunto de
+entrenamiento.
+
+El resultado de cinco votos también fue menos estable entre épocas: la mejor
+pérdida de validación apareció en la primera época, aumentó con fuerza en las
+dos siguientes y volvió a acercarse al mejor valor en la cuarta. Esto sugiere
+que, con la receta actual, el modelo no generalizó bien desde el subconjunto
+reducido a la validación completa. No demuestra que los votos adicionales sean
+perjudiciales en general: para probar esa hipótesis haría falta ajustar de
+forma controlada el entrenamiento y evaluar el filtro también sobre un
+conjunto de validación definido de manera coherente.
+
+Por ahora, la línea base sigue siendo la opción más sólida de las tres para el
+clasificador binario. La corrida de 5 votos sirve como comparación exploratoria,
+no como reemplazo de la línea base. Estas métricas son de validación y no
+reemplazan una evaluación final independiente; la prueba original ya se usó
+para evaluar la línea base.
 
 ![Historial de entrenamiento de la línea base](data/processed/models/training_history.png)
 
 ![Historial del experimento con tasa de aprendizaje 0.0003](data/processed/experiments/20261130_014352/learning_rate_0p0003/training_history.png)
 
-![Historial parcial del experimento con weight decay](data/processed/experiments/20261130_014352/weight_decay_0p0001/training_history.png)
+![Historial del experimento con mínimo de cinco votos](data/processed/experiments/20261130_112631/minimum_votes_5/training_history.png)
 
-El resumen reproducible está en
-`data/processed/experiments/20261130_014352/experiments_summary.csv`; las
-configuraciones e historiales de cada corrida están junto a sus gráficas.
-
-## Estado del proyecto
-
-- [x] Descargar y explorar el catálogo de voluntarios GZD-5.
-- [x] Preparar un script inicial para enlazar imágenes y etiquetas.
-- [ ] Revisar el manifiesto y el balance entre clases.
-- [x] Escribir el script para crear particiones reproducibles 70/15/15.
-- [ ] Generar y revisar las particiones de entrenamiento, validación y prueba.
-- [x] Crear una cuadrícula visual de ejemplos de validación por clase.
-- [x] Escribir el script de entrenamiento de la CNN de referencia.
-- [x] Entrenar la CNN de referencia y guardar los mejores pesos según validación.
-- [x] Evaluar la CNN de referencia con el conjunto de prueba y revisar las gráficas.
-- [x] Comparar parcialmente tasa de aprendizaje y weight decay; quedan pendientes votos y resolución.
-- [ ] Comparar resultados y ampliar gradualmente el problema.
+Los resúmenes, configuraciones e historiales están en
+`data/processed/experiments/20261130_014352/` y
+`data/processed/experiments/20261130_112631/`.
 
 ## Referencias
 
