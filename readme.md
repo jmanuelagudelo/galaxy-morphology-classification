@@ -305,13 +305,42 @@ entrenar ni seleccionar modelos.
 El resumen numérico, los reportes por clase y las predicciones están en
 `data/processed/models/model_comparison_validation/validation/`.
 
+## Comparación de v1 y v2 con datos reservados de la parte 3
+
+Para comparar los checkpoints existentes fuera de los datos de partes 1 y 2,
+`final_test.py` reservó de forma estratificada 9,419 galaxias etiquetadas de la
+parte 3: 5,829 `spiral_arms_no` y 3,590 `spiral_arms_yes`. Ambos modelos se
+evaluaron sobre exactamente las mismas imágenes.
+
+| Modelo | Exactitud | Exactitud balanceada | F1 macro | F1 `spiral_arms_no` | F1 `spiral_arms_yes` |
+|---|---:|---:|---:|---:|---:|
+| CNN original (v1) | 0.7536 | 0.7720 | 0.7508 | 0.7772 | 0.7244 |
+| CNN de cuatro bloques (v2) | **0.8170** | **0.8165** | **0.8096** | **0.8470** | **0.7723** |
+
+En esta comparación, la v2 mejora el F1 macro en 5.89 puntos porcentuales y
+la exactitud en 6.34 puntos. También aumenta el F1 de ambas clases. Para
+`spiral_arms_yes`, el recall baja de 0.8496 a 0.8145, mientras la precisión
+sube de 0.6313 a 0.7343; para `spiral_arms_no`, el recall mejora de 0.6945 a
+0.8185. En conjunto, la v2 ofrece el mejor equilibrio entre las clases según
+F1 macro y exactitud balanceada.
+
+### Matrices de confusión en el segmento reservado de part3
+
+![Matriz de confusión de la CNN original en el test de part3](data/processed/final_test_part3/baseline_v1/confusion_matrix.png)
+
+![Matriz de confusión de la CNN v2 en el test de part3](data/processed/final_test_part3/cnn_v2/confusion_matrix.png)
+
+Los reportes por clase, las predicciones y el resumen están en
+`data/processed/final_test_part3/`. El archivo `part3_holdout.csv` identifica
+las galaxias reservadas y debe quedar fuera de cualquier reentrenamiento.
+
 ## Selección de la v2 y ampliación de datos
 
-La CNN v2 queda como arquitectura candidata para la siguiente etapa porque
-superó a la CNN original en la comparación sobre el mismo conjunto de
-validación: el F1 macro pasó de 0.7507 a 0.8102 y la exactitud de 0.7543 a
-0.8177. Esta decisión se basa en validación; el rendimiento final de la v2
-todavía debe medirse con datos de prueba independientes.
+La CNN v2 se elige para la siguiente etapa porque superó a la original tanto
+en validación como en el segmento reservado de la parte 3. En validación, el
+F1 macro fue 0.8102 frente a 0.7507; en part3 fue 0.8096 frente a 0.7508.
+La comparación de part3 corresponde a los checkpoints actuales y no mide aún
+el rendimiento de la v2 reentrenada con el pool ampliado.
 
 El cruce de las imágenes de las tres partes con el catálogo Parquet encontró
 272,725 identificadores PNG únicos. De ellos, 216,362 coinciden con el
@@ -343,16 +372,14 @@ promedio.
 
 ### Próxima etapa: reentrenamiento y evaluación independiente
 
-Se reentrenará la v2 con un nuevo manifiesto de datos construido a partir de
-las imágenes etiquetadas de las partes 1, 2 y 3. Se conservarán los archivos
-y resultados actuales para mantener la trazabilidad. Antes de entrenar se
-deben definir nuevas particiones de entrenamiento, validación y prueba. Como
-el `test.csv` anterior ya fue consultado y la validación se usó para elegir la
-arquitectura, la evaluación final debe usar un test nuevo que no intervenga en
-el entrenamiento ni en la selección de hiperparámetros. Puede reservarse una
-porción de los datos de la parte 3 para ese test; si se incorporan todos los
-datos de las tres partes al entrenamiento, se necesitará una fuente de prueba
-independiente.
+Se reentrenará la v2 con un nuevo manifiesto construido con los datos
+etiquetados disponibles de las partes 1, 2 y 3, excluyendo las 9,419 galaxias
+de `part3_holdout.csv`. Se conservarán los archivos actuales para mantener la
+trazabilidad. Este segmento ya se utilizó para comparar v1 y v2 y elegir la
+arquitectura; por eso, aunque permanezca fuera del entrenamiento, no se debe
+presentar como una evaluación final completamente independiente de la v2
+reentrenada. Para medir sin ese sesgo el modelo final se necesitará un nuevo
+conjunto de prueba que tampoco se use para elegir ajustes.
 
 ## Referencias
 

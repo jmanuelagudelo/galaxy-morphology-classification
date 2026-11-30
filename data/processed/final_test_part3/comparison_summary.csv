@@ -1,0 +1,3 @@
+model,architecture,examples,accuracy,balanced_accuracy,macro_f1,f1_spiral_arms_no,f1_spiral_arms_yes,model_file
+cnn_v2,cnn_4blocks_bn_v2,9419,0.816965707612273,0.816489208935631,0.8096461319694739,0.8469731936800994,0.7723190702588484,/home/manuel-agudelo/udea/Mineria-de-Datos/Galaxy-clasificator/data/processed/models/spiral_arms_cnn_v2.pt
+baseline_v1,cnn_baseline,9419,0.753583182928124,0.7720204567404071,0.7507853286279449,0.7771911298838438,0.724379527372046,/home/manuel-agudelo/udea/Mineria-de-Datos/Galaxy-clasificator/data/processed/models/spiral_arms_cnn.pt

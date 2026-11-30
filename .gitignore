@@ -34,6 +34,19 @@
 !/data/processed/models/model_comparison_validation/validation/v2/confusion_matrix.png
 !/data/processed/models/model_comparison_validation/validation/v2/training_history.png
 
+# Keep compact metrics and figures from the held-out part 3 model comparison.
+!/data/processed/final_test_part3/
+/data/processed/final_test_part3/*
+!/data/processed/final_test_part3/comparison_summary.csv
+!/data/processed/final_test_part3/baseline_v1/
+/data/processed/final_test_part3/baseline_v1/*
+!/data/processed/final_test_part3/baseline_v1/classification_report.csv
+!/data/processed/final_test_part3/baseline_v1/confusion_matrix.png
+!/data/processed/final_test_part3/cnn_v2/
+/data/processed/final_test_part3/cnn_v2/*
+!/data/processed/final_test_part3/cnn_v2/classification_report.csv
+!/data/processed/final_test_part3/cnn_v2/confusion_matrix.png
+
 # Keep the summary and reproducibility artifacts for the 2026-11-30 run.
 !/data/processed/experiments/
 /data/processed/experiments/*
