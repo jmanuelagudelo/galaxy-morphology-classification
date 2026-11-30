@@ -4,6 +4,42 @@
 /data/sample_images/*
 !/data/sample_images/validation_sample.png
 
+# Keep compact, documented model metrics and figures for the initial run.
+!/data/processed/
+/data/processed/*
+!/data/processed/models/
+/data/processed/models/*
+!/data/processed/models/confusion_matrix_test.png
+!/data/processed/models/training_history.png
+!/data/processed/models/training_history.csv
+!/data/processed/models/test_classification_report.csv
+!/data/processed/models/spiral_arms_cnn.pt
+
+# Keep the summary and reproducibility artifacts for the 2026-11-30 run.
+!/data/processed/experiments/
+/data/processed/experiments/*
+!/data/processed/experiments/20261130_014352/
+/data/processed/experiments/20261130_014352/*
+!/data/processed/experiments/20261130_014352/experiments_summary.csv
+!/data/processed/experiments/20261130_014352/pipeline_config.json
+!/data/processed/experiments/20261130_014352/learning_rate_0p0003/
+/data/processed/experiments/20261130_014352/learning_rate_0p0003/*
+!/data/processed/experiments/20261130_014352/learning_rate_0p0003/config.json
+!/data/processed/experiments/20261130_014352/learning_rate_0p0003/training_history.csv
+!/data/processed/experiments/20261130_014352/learning_rate_0p0003/training_history.png
+!/data/processed/experiments/20261130_014352/learning_rate_0p0003/model.pt
+!/data/processed/experiments/20261130_014352/learning_rate_0p0003/logs/
+/data/processed/experiments/20261130_014352/learning_rate_0p0003/logs/*
+!/data/processed/experiments/20261130_014352/learning_rate_0p0003/logs/train.log
+!/data/processed/experiments/20261130_014352/weight_decay_0p0001/
+/data/processed/experiments/20261130_014352/weight_decay_0p0001/*
+!/data/processed/experiments/20261130_014352/weight_decay_0p0001/config.json
+!/data/processed/experiments/20261130_014352/weight_decay_0p0001/training_history.csv
+!/data/processed/experiments/20261130_014352/weight_decay_0p0001/training_history.png
+!/data/processed/experiments/20261130_014352/weight_decay_0p0001/logs/
+/data/processed/experiments/20261130_014352/weight_decay_0p0001/logs/*
+!/data/processed/experiments/20261130_014352/weight_decay_0p0001/logs/train.log
+
 # Local Python environment and cache files.
 .venv/
 __pycache__/

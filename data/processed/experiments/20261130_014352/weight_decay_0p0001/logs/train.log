@@ -1,0 +1,30 @@
+Dispositivo: cpu
+Tamaño de imagen: 128 x 128 RGB
+Entrenamiento: 51,846 | validación: 11,110
+Clases: 2 | lotes de 32
+Tasa de aprendizaje: 0.001 | weight decay: 0.0001
+Ejemplos por clase en entrenamiento:
+class_name
+spiral_arms_no     31837
+spiral_arms_yes    20009
+
+Votos disponibles para la pregunta (entrenamiento):
+count    51846.0
+mean         7.1
+std         11.9
+min          1.0
+25%          1.0
+50%          3.0
+75%          5.0
+max        220.0
+Época 01/10 | loss train/val: 0.6062/0.5433 | acc train/val: 0.652/0.725 | F1 macro val: 0.720
+  Mejor modelo de validación guardado.
+Época 02/10 | loss train/val: 0.5490/0.5532 | acc train/val: 0.712/0.726 | F1 macro val: 0.717
+Época 03/10 | loss train/val: 0.5411/0.5488 | acc train/val: 0.721/0.687 | F1 macro val: 0.687
+Época 04/10 | loss train/val: 0.5338/0.5162 | acc train/val: 0.722/0.738 | F1 macro val: 0.733
+  Mejor modelo de validación guardado.
+Época 05/10 | loss train/val: 0.5273/0.5119 | acc train/val: 0.726/0.746 | F1 macro val: 0.740
+  Mejor modelo de validación guardado.
+Época 06/10 | loss train/val: 0.5217/0.5094 | acc train/val: 0.732/0.724 | F1 macro val: 0.723
+  Mejor modelo de validación guardado.
+Época 07/10 | loss train/val: 0.5210/0.5139 | acc train/val: 0.733/0.749 | F1 macro val: 0.741

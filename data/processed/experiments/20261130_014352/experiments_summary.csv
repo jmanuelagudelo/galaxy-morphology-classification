@@ -1,0 +1,6 @@
+experiment,status,image_size,learning_rate,weight_decay,min_votes,seconds,run_dir,best_epoch,validation_loss,validation_accuracy,validation_balanced_accuracy,validation_macro_f1,train_accuracy,train_macro_f1,epochs_completed
+baseline_reference,reference,128,0.001,0.0,1,0.0,data/processed/experiments/20261130_014352/baseline_reference,10.0,0.47419828586917434,0.7542754275427542,0.7666916010864762,0.7506590165806086,0.763453304015739,0.7583947073624917,10.0
+learning_rate_0p0003,completed,128,0.0003,0.0,1,7929.4,data/processed/experiments/20261130_014352/learning_rate_0p0003,8.0,0.503727621859414,0.737083708370837,0.756764119431427,0.7351100381096874,0.7339042549087683,0.7304869999001992,10.0
+weight_decay_0p0001,time_limit,128,0.001,0.0001,1,20869.1,data/processed/experiments/20261130_014352/weight_decay_0p0001,6.0,0.5093817526375679,0.724032403240324,0.7499048977846039,0.7231135767847345,0.732168344713189,0.7283004175139947,7.0
+minimum_votes_5,skipped_time_budget,128,0.001,0.0,5,0.0,data/processed/experiments/20261130_014352/minimum_votes_5,,,,,,,,
+image_size_224,skipped_time_budget,224,0.001,0.0,1,0.0,data/processed/experiments/20261130_014352/image_size_224,,,,,,,,

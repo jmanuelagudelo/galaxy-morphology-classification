@@ -1,0 +1,38 @@
+Dispositivo: cpu
+Tamaño de imagen: 128 x 128 RGB
+Entrenamiento: 51,846 | validación: 11,110
+Clases: 2 | lotes de 32
+Tasa de aprendizaje: 0.0003 | weight decay: 0.0
+Ejemplos por clase en entrenamiento:
+class_name
+spiral_arms_no     31837
+spiral_arms_yes    20009
+
+Votos disponibles para la pregunta (entrenamiento):
+count    51846.0
+mean         7.1
+std         11.9
+min          1.0
+25%          1.0
+50%          3.0
+75%          5.0
+max        220.0
+Época 01/10 | loss train/val: 0.6132/0.5551 | acc train/val: 0.655/0.727 | F1 macro val: 0.717
+  Mejor modelo de validación guardado.
+Época 02/10 | loss train/val: 0.5498/0.5645 | acc train/val: 0.711/0.729 | F1 macro val: 0.711
+Época 03/10 | loss train/val: 0.5390/0.5321 | acc train/val: 0.719/0.715 | F1 macro val: 0.714
+  Mejor modelo de validación guardado.
+Época 04/10 | loss train/val: 0.5329/0.5291 | acc train/val: 0.721/0.707 | F1 macro val: 0.707
+  Mejor modelo de validación guardado.
+Época 05/10 | loss train/val: 0.5287/0.5201 | acc train/val: 0.723/0.721 | F1 macro val: 0.720
+  Mejor modelo de validación guardado.
+Época 06/10 | loss train/val: 0.5224/0.5162 | acc train/val: 0.728/0.718 | F1 macro val: 0.717
+  Mejor modelo de validación guardado.
+Época 07/10 | loss train/val: 0.5194/0.5258 | acc train/val: 0.733/0.746 | F1 macro val: 0.736
+Época 08/10 | loss train/val: 0.5133/0.5037 | acc train/val: 0.734/0.737 | F1 macro val: 0.735
+  Mejor modelo de validación guardado.
+Época 09/10 | loss train/val: 0.5108/0.5155 | acc train/val: 0.737/0.748 | F1 macro val: 0.740
+Época 10/10 | loss train/val: 0.5063/0.5041 | acc train/val: 0.739/0.734 | F1 macro val: 0.733
+Historial de entrenamiento: /home/manuel-agudelo/udea/Mineria-de-Datos/Galaxy-clasificator/data/processed/experiments/20261130_014352/learning_rate_0p0003/training_history.csv
+Mejores pesos guardados en: /home/manuel-agudelo/udea/Mineria-de-Datos/Galaxy-clasificator/data/processed/experiments/20261130_014352/learning_rate_0p0003/model.pt
+El conjunto test.csv no se utilizó; queda reservado para la evaluación final.
