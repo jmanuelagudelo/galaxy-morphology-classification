@@ -1,0 +1,196 @@
+"""Evaluate the saved CNN on test.csv and plot the training history."""
+
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import pandas as pd
+import torch
+from sklearn.metrics import (
+    accuracy_score,
+    balanced_accuracy_score,
+    classification_report,
+    confusion_matrix,
+    f1_score,
+)
+from torch.utils.data import DataLoader
+
+from train_cnn import (
+    BATCH_SIZE,
+    GalaxyCNN,
+    GalaxyDataset,
+    HISTORY_FILE,
+    IMAGE_SIZE,
+    MODEL_FILE,
+)
+
+
+DATA_DIR = Path("data/processed")
+TEST_FILE = DATA_DIR / "test.csv"
+OUTPUT_DIR = DATA_DIR / "models"
+CONFUSION_MATRIX_FILE = OUTPUT_DIR / "confusion_matrix_test.png"
+HISTORY_PLOT_FILE = OUTPUT_DIR / "training_history.png"
+PREDICTIONS_FILE = OUTPUT_DIR / "test_predictions.csv"
+REPORT_FILE = OUTPUT_DIR / "test_classification_report.csv"
+
+
+def load_test_data():
+    """Read test.csv and validate the fields needed for inference."""
+    if not TEST_FILE.is_file():
+        raise FileNotFoundError(f"No se encontró el conjunto de prueba: {TEST_FILE}")
+    test = pd.read_csv(TEST_FILE)
+    required = {"image_path", "label"}
+    if not required.issubset(test.columns):
+        raise ValueError(f"test.csv debe incluir las columnas: {sorted(required)}")
+    if test[list(required)].isna().any().any():
+        raise ValueError("test.csv contiene rutas o etiquetas vacías.")
+    labels = set(test["label"].astype(int).unique())
+    if not labels or min(labels) < 0:
+        raise ValueError("Las etiquetas de test.csv deben ser enteros no negativos.")
+    missing = ~test["image_path"].map(lambda path: Path(path).is_file())
+    if missing.any():
+        raise FileNotFoundError(
+            f"test.csv contiene {int(missing.sum()):,} imágenes inexistentes."
+        )
+    return test
+
+
+def load_model(device):
+    """Restore the best validation checkpoint saved by train_cnn.py."""
+    if not MODEL_FILE.is_file():
+        raise FileNotFoundError(f"No se encontró el modelo guardado: {MODEL_FILE}")
+    checkpoint = torch.load(MODEL_FILE, map_location=device, weights_only=True)
+    if checkpoint.get("image_size") != IMAGE_SIZE:
+        raise ValueError(
+            f"El modelo espera imágenes de {checkpoint.get('image_size')} px, "
+            f"pero train_cnn.py está configurado para {IMAGE_SIZE} px."
+        )
+    model = GalaxyCNN(checkpoint["number_of_classes"]).to(device)
+    model.load_state_dict(checkpoint["model_state_dict"])
+    model.eval()
+    class_names = {
+        int(label): name for label, name in checkpoint["class_names"].items()
+    }
+    return model, class_names
+
+
+def predict(model, test, device):
+    """Run inference once over the reserved test images."""
+    loader = DataLoader(
+        GalaxyDataset(test),
+        batch_size=BATCH_SIZE,
+        shuffle=False,
+        num_workers=2,
+        pin_memory=device.type == "cuda",
+    )
+    predictions = []
+    with torch.inference_mode():
+        for images, _ in loader:
+            logits = model(images.to(device))
+            predictions.extend(logits.argmax(dim=1).cpu().tolist())
+    return predictions
+
+
+def save_confusion_matrix(y_true, y_pred, class_names):
+    labels = list(range(len(class_names)))
+    matrix = confusion_matrix(y_true, y_pred, labels=labels)
+    names = [class_names.get(label, str(label)) for label in labels]
+    fig, ax = plt.subplots(figsize=(7, 6), constrained_layout=True)
+    image = ax.imshow(matrix, cmap="Blues")
+    fig.colorbar(image, ax=ax, label="Número de galaxias")
+    ax.set(
+        xticks=labels,
+        yticks=labels,
+        xticklabels=names,
+        yticklabels=names,
+        xlabel="Etiqueta predicha",
+        ylabel="Etiqueta real",
+        title="Matriz de confusión — conjunto de prueba",
+    )
+    plt.setp(ax.get_xticklabels(), rotation=25, ha="right", rotation_mode="anchor")
+    threshold = matrix.max() / 2 if matrix.size else 0
+    for row in range(matrix.shape[0]):
+        for column in range(matrix.shape[1]):
+            ax.text(
+                column,
+                row,
+                f"{matrix[row, column]:,}",
+                ha="center",
+                va="center",
+                color="white" if matrix[row, column] > threshold else "black",
+            )
+    fig.savefig(CONFUSION_MATRIX_FILE, dpi=160)
+    plt.close(fig)
+
+
+def plot_history():
+    if not HISTORY_FILE.is_file():
+        raise FileNotFoundError(f"No se encontró el historial: {HISTORY_FILE}")
+    history = pd.read_csv(HISTORY_FILE)
+    required = {"epoch", "train_loss", "validation_loss", "train_accuracy",
+                "validation_accuracy", "train_macro_f1", "validation_macro_f1"}
+    if not required.issubset(history.columns):
+        raise ValueError(f"El historial no contiene las columnas: {sorted(required)}")
+
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5), constrained_layout=True)
+    axes[0].plot(history["epoch"], history["train_loss"], marker="o", label="Train")
+    axes[0].plot(
+        history["epoch"], history["validation_loss"], marker="o", label="Validación"
+    )
+    axes[0].set(title="Pérdida por época", xlabel="Época", ylabel="Pérdida")
+    axes[0].legend()
+    for column, label in (("train_accuracy", "Exactitud train"),
+                          ("validation_accuracy", "Exactitud validación"),
+                          ("train_macro_f1", "F1 macro train"),
+                          ("validation_macro_f1", "F1 macro validación")):
+        axes[1].plot(history["epoch"], history[column], marker="o", label=label)
+    axes[1].set(
+        title="Exactitud y F1 macro por época",
+        xlabel="Época",
+        ylabel="Puntuación",
+        ylim=(0, 1),
+    )
+    axes[1].legend()
+    for ax in axes:
+        ax.set_xticks(history["epoch"])
+        ax.grid(alpha=0.25)
+    fig.savefig(HISTORY_PLOT_FILE, dpi=160)
+    plt.close(fig)
+
+
+def main():
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    test = load_test_data()
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model, class_names = load_model(device)
+    y_true = test["label"].astype(int).tolist()
+    y_pred = predict(model, test, device)
+    labels = list(range(len(class_names)))
+    target_names = [class_names.get(label, str(label)) for label in labels]
+
+    print(f"Dispositivo: {device} | ejemplos test: {len(test):,}")
+    print(f"Exactitud: {accuracy_score(y_true, y_pred):.3f}")
+    print(f"Exactitud balanceada: {balanced_accuracy_score(y_true, y_pred):.3f}")
+    print(f"F1 macro: {f1_score(y_true, y_pred, average='macro'):.3f}")
+    report = classification_report(
+        y_true, y_pred, labels=labels, target_names=target_names,
+        output_dict=True, zero_division=0,
+    )
+    print("\nReporte por clase:")
+    print(classification_report(
+        y_true, y_pred, labels=labels, target_names=target_names, zero_division=0
+    ))
+    pd.DataFrame(report).transpose().to_csv(REPORT_FILE)
+    results = test.copy()
+    results["prediction"] = y_pred
+    results["prediction_class"] = results["prediction"].map(class_names)
+    results.to_csv(PREDICTIONS_FILE, index=False)
+    save_confusion_matrix(y_true, y_pred, class_names)
+    plot_history()
+    print(f"Matriz de confusión: {CONFUSION_MATRIX_FILE}")
+    print(f"Gráfica del historial: {HISTORY_PLOT_FILE}")
+    print(f"Predicciones: {PREDICTIONS_FILE}")
+    print(f"Reporte por clase: {REPORT_FILE}")
+
+
+if __name__ == "__main__":
+    main()
