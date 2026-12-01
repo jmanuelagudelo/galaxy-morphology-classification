@@ -1,0 +1,3 @@
+model,architecture,split,examples,accuracy,balanced_accuracy,macro_f1,model_file,history_file,confusion_matrix,classification_report
+baseline,cnn_baseline,test,7536,0.7574309978768577,0.7751282227941168,0.7544814006731895,data/processed/models/spiral_arms_cnn.pt,data/processed/models/training_history.csv,data/processed/v2_1/evaluation/test/baseline/confusion_matrix.png,data/processed/v2_1/evaluation/test/baseline/classification_report.csv
+v2_1,cnn_4blocks_bn_v2,test,7536,0.8213906581740976,0.8294171615174639,0.8165023456903489,data/processed/models/spiral_arms_cnn_v2_1.pt,data/processed/models/training_history_v2_1.csv,data/processed/v2_1/evaluation/test/v2_1/confusion_matrix.png,data/processed/v2_1/evaluation/test/v2_1/classification_report.csv

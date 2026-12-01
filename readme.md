@@ -385,16 +385,122 @@ respectivamente, y el consenso medio permanece cercano (0.973→0.975 y
 similar bajo el filtro aplicado, aunque incorpora ejemplos con menos votos en
 promedio.
 
-### Próxima etapa: reentrenamiento y evaluación independiente
+### Reentrenamiento de la CNN v2.1 con las tres partes
 
-Se reentrenará la v2 con un nuevo manifiesto construido con los datos
-etiquetados disponibles de las partes 1, 2 y 3, excluyendo las 9,419 galaxias
-de `part3_holdout.csv`. Se conservarán los archivos actuales para mantener la
-trazabilidad. Este segmento ya se utilizó para comparar v1 y v2 y elegir la
-arquitectura; por eso, aunque permanezca fuera del entrenamiento, no se debe
-presentar como una evaluación final completamente independiente de la v2
-reentrenada. Para medir sin ese sesgo el modelo final se necesitará un nuevo
-conjunto de prueba que tampoco se use para elegir ajustes.
+La CNN v2.1 conserva la arquitectura de cuatro bloques de la v2 y se entrenó
+con las galaxias etiquetadas de part1, part2 y part3. Las 9,419 galaxias del
+holdout anterior se incorporaron a train o validation. Para la evaluación
+final se reservó un segmento nuevo y estratificado de part3, excluyendo esos
+identificadores ya evaluados. Ese test no intervino en el entrenamiento ni en
+la selección del checkpoint. La validación corresponde al 15% del manifiesto y
+el test al 20% del pool elegible de part3 restante.
+
+Los scripts rechazan escribir sobre archivos existentes. El manifiesto y las
+particiones se guardan bajo `data/processed/v2_1/`, sin cambiar los CSV de la
+línea base:
+
+```bash
+python3 filterdata.py \
+  --parts 1 2 3 \
+  --output-file data/processed/v2_1/gzd5_part1_part2_part3_labeled_manifest.csv
+
+python3 split_data.py \
+  --manifest-file data/processed/v2_1/gzd5_part1_part2_part3_labeled_manifest.csv \
+  --output-dir data/processed/v2_1/splits \
+  --test-source-part 3 \
+  --previous-part3-holdout data/processed/final_test_part3/part3_holdout.csv \
+  --test-fraction 0.20 \
+  --validation-fraction 0.15
+```
+
+El checkpoint y el historial también tendrán nombres propios. `train_cnn_v2.py`
+usa las rutas indicadas por los argumentos y no abre el archivo de test:
+
+```bash
+python3 train_cnn_v2.py \
+  --train-file data/processed/v2_1/splits/train.csv \
+  --validation-file data/processed/v2_1/splits/validation.csv \
+  --model-file data/processed/models/spiral_arms_cnn_v2_1.pt \
+  --history-file data/processed/models/training_history_v2_1.csv
+```
+
+El test quedó en `data/processed/v2_1/splits/test.csv`. Para comparar el
+baseline y v2.1 sobre las mismas imágenes y guardar las métricas, matrices,
+predicciones e historiales, se usó:
+
+```bash
+python3 metrics.py \
+  --compare \
+  --split test \
+  --test-file data/processed/v2_1/splits/test.csv \
+  --baseline-model data/processed/models/spiral_arms_cnn.pt \
+  --baseline-history data/processed/models/training_history.csv \
+  --v2-model data/processed/models/spiral_arms_cnn_v2_1.pt \
+  --v2-history data/processed/models/training_history_v2_1.csv \
+  --v2-name v2_1 \
+  --output-dir data/processed/v2_1/evaluation
+```
+
+#### Particiones y entrenamiento
+
+El manifiesto combinó 121,161 galaxias: 74,625 `spiral_arms_no` y 46,536
+`spiral_arms_yes`. La partición estratificada reservó 95,450 para
+entrenamiento, 18,175 para validación y 7,536 para el test final. Este último
+contiene solo imágenes de part3 y no se cruza con el holdout anterior.
+
+| Partición | `spiral_arms_no` | `spiral_arms_yes` | Total |
+|---|---:|---:|---:|
+| Entrenamiento | 58,771 | 36,679 | 95,450 |
+| Validación | 11,191 | 6,984 | 18,175 |
+| Test nuevo de part3 | 4,663 | 2,873 | 7,536 |
+
+Se entrenó en CPU con imágenes RGB de 128 × 128, lotes de 32, tasa de
+aprendizaje 0.001, weight decay 0, semilla 42 y un máximo de 15 épocas. La
+parada temprana mantuvo paciencia 3 y vigiló la pérdida de validación. La
+pérdida más baja apareció en la época 5 (0.3829); tras tres épocas sin mejorar,
+el entrenamiento terminó en la época 8. Se conservaron los pesos de la época
+5, con exactitud de validación 0.8204 y F1 macro 0.8151. La parada temprana no
+descartó esos pesos: el checkpoint guardado corresponde a la mejor pérdida de
+validación.
+
+![Historial de entrenamiento de la CNN v2.1](data/processed/v2_1/evaluation/test/v2_1/training_history.png)
+
+Las curvas muestran que la pérdida de entrenamiento disminuyó de forma
+constante. La pérdida y las métricas de validación fluctuaron entre épocas;
+por eso la selección se basó en la menor pérdida de validación y no en la
+última época ni en la pérdida de entrenamiento.
+
+#### Evaluación final en el test reservado
+
+Ambos checkpoints se evaluaron sobre las mismas 7,536 galaxias. La v2.1
+obtuvo mejores resultados globales que el baseline:
+
+| Modelo | Aciertos | Exactitud | Exactitud balanceada | F1 macro |
+|---|---:|---:|---:|---:|
+| CNN original (baseline) | 5,708 / 7,536 | 0.7574 | 0.7751 | 0.7545 |
+| CNN v2.1 | **6,190 / 7,536** | **0.8214** | **0.8294** | **0.8165** |
+
+La v2.1 acertó **482 galaxias más**: 443 aciertos adicionales en la clase
+`spiral_arms_no` y 39 en `spiral_arms_yes`. Su F1 por clase también aumentó:
+de 0.7814 a 0.8465 para `spiral_arms_no` y de 0.7276 a 0.7866 para
+`spiral_arms_yes`. Los errores de la v2.1 fueron 953 galaxias sin brazos
+predichas como positivas y 393 galaxias con brazos predichas como negativas.
+
+![Matriz de confusión del baseline en el test nuevo de part3](data/processed/v2_1/evaluation/test/baseline/confusion_matrix.png)
+
+![Matriz de confusión de la CNN v2.1 en el test nuevo de part3](data/processed/v2_1/evaluation/test/v2_1/confusion_matrix.png)
+
+En este test, la v2.1 es el mejor de los dos checkpoints según exactitud,
+exactitud balanceada y F1 macro. La comparación muestra un mejor desempeño
+con el conjunto ampliado, aunque no permite separar cuánto de la mejora se
+debe al mayor volumen de datos y cuánto a otras diferencias entre los
+entrenamientos. El test ya fue consultado: sus métricas sirven para informar
+esta evaluación y no deben usarse para ajustar hiperparámetros ni seleccionar
+una nueva variante.
+
+Los resúmenes, reportes por clase, predicciones y gráficas se guardaron en
+`data/processed/v2_1/evaluation/test/`. Los archivos `train.csv`,
+`validation.csv` y `test.csv` permanecen en `data/processed/v2_1/splits/`.
 
 ## Referencias
 

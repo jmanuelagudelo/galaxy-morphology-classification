@@ -45,23 +45,39 @@ COMPARISON_OUTPUT_DIR = OUTPUT_DIR / "model_comparison_validation"
 
 
 def parse_args():
-    """Read optional settings for evaluating one model or comparing both."""
+    """Read optional settings for evaluating one model or comparing models."""
     parser = argparse.ArgumentParser(description="Evalúa y compara CNN de galaxias.")
     parser.add_argument(
         "--compare", action="store_true",
-        help="Compara la CNN original y v2 sobre la misma partición.",
+        help="Compara el baseline y el modelo v2 sobre la misma partición.",
     )
     parser.add_argument(
         "--split", choices=("validation", "test"), default=None,
         help="Partición de evaluación; por defecto validation al comparar y test en modo individual.",
+    )
+    parser.add_argument(
+        "--test-file", type=Path, default=TEST_FILE,
+        help="CSV de test. Permite evaluar una partición reservada distinta de data/processed/test.csv.",
+    )
+    parser.add_argument(
+        "--model", choices=("baseline", "v2"), default="baseline",
+        help="Modelo para evaluación individual; v2 también carga checkpoints v2.1.",
+    )
+    parser.add_argument(
+        "--model-name", default=None,
+        help="Nombre que se registra en los resultados de la evaluación individual.",
     )
     parser.add_argument("--baseline-model", type=Path, default=MODEL_FILE)
     parser.add_argument("--baseline-history", type=Path, default=HISTORY_FILE)
     parser.add_argument("--v2-model", type=Path, default=MODEL_FILE_V2)
     parser.add_argument("--v2-history", type=Path, default=HISTORY_FILE_V2)
     parser.add_argument(
+        "--v2-name", default="v2",
+        help="Nombre que se registra para el segundo modelo en una comparación (por ejemplo, v2_1).",
+    )
+    parser.add_argument(
         "--output-dir", type=Path, default=COMPARISON_OUTPUT_DIR,
-        help="Carpeta para los artefactos del modo de comparación.",
+        help="Carpeta raíz para los artefactos de evaluación.",
     )
     return parser.parse_args()
 
@@ -251,11 +267,11 @@ def evaluate_model(name, model_file, history_file, data, split_name, device, out
 
 def compare_models(args, split_name, device):
     """Evaluate both architectures on one identical split and save a summary."""
-    split_file = VALIDATION_FILE if split_name == "validation" else TEST_FILE
+    split_file = VALIDATION_FILE if split_name == "validation" else args.test_file
     data = load_split_data(split_file, split_name)
     models = (
         ("baseline", args.baseline_model, args.baseline_history),
-        ("v2", args.v2_model, args.v2_history),
+        (args.v2_name, args.v2_model, args.v2_history),
     )
     results = []
     for name, model_file, history_file in models:
@@ -275,6 +291,31 @@ def compare_models(args, split_name, device):
     pd.DataFrame(results).to_csv(summary_file, index=False)
     print(f"Resumen comparativo: {summary_file}")
     print(f"Artefactos por modelo: {args.output_dir / split_name}")
+
+
+def evaluate_single_model(args, split_name, device):
+    """Evaluate one selected checkpoint and save its artifacts and summary."""
+    if args.model == "baseline":
+        model_file, history_file = args.baseline_model, args.baseline_history
+    else:
+        model_file, history_file = args.v2_model, args.v2_history
+
+    split_file = VALIDATION_FILE if split_name == "validation" else args.test_file
+    data = load_split_data(split_file, split_name)
+    name = args.model_name or args.model
+    result_dir = args.output_dir / split_name / name
+    result = evaluate_model(
+        name, model_file, history_file, data, split_name, device, result_dir
+    )
+    summary_file = result_dir / "evaluation_summary.csv"
+    pd.DataFrame([result]).to_csv(summary_file, index=False)
+    print(
+        f"{name}: exactitud={result['accuracy']:.3f} | "
+        f"exactitud balanceada={result['balanced_accuracy']:.3f} | "
+        f"F1 macro={result['macro_f1']:.3f}"
+    )
+    print(f"Resumen de evaluación: {summary_file}")
+    print(f"Artefactos: {result_dir}")
 
 
 def evaluate_baseline_test(device):
@@ -318,10 +359,17 @@ def main():
     if args.compare:
         split_name = args.split or "validation"
         compare_models(args, split_name, device)
-    elif args.split is None or args.split == "test":
+    elif (
+        args.model == "baseline"
+        and args.split is None
+        and args.test_file == TEST_FILE
+        and args.model_name is None
+    ):
+        # Preserve the original default output paths for the historical baseline test.
         evaluate_baseline_test(device)
     else:
-        raise ValueError("Para validation usa el modo --compare y compara ambos modelos.")
+        split_name = args.split or "test"
+        evaluate_single_model(args, split_name, device)
 
 
 if __name__ == "__main__":
