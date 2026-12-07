@@ -42,10 +42,10 @@ BASELINE = {
 # Each run changes one setting from the reference configuration. The larger
 # image run is last because it is expected to take the longest on CPU.
 EXPERIMENTS = [
-    #{"name": "learning_rate_0p0003", "learning_rate": 0.0003},
-    #{"name": "weight_decay_0p0001", "weight_decay": 0.0001},
+    {"name": "learning_rate_0p0003", "learning_rate": 0.0003},
+    {"name": "weight_decay_0p0001", "weight_decay": 0.0001},
     {"name": "minimum_votes_5", "min_votes": 5},
-    #{"name": "image_size_224", "image_size": 224},
+    {"name": "image_size_224", "image_size": 224},
 ]
 
 
