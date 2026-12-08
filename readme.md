@@ -679,7 +679,7 @@ El manifiesto combinó 121,161 galaxias: 74,625 `spiral_arms_no` y 46,536 `spira
 Se entrenó en CPU con imágenes RGB de 128 × 128, lotes de 32, tasa de aprendizaje 0.001, weight decay 0, semilla 42 y un máximo de 15 épocas. La parada temprana mantuvo paciencia 3 y vigiló la pérdida de validación. La pérdida más baja apareció en la época 5 (0.3829); tras tres épocas sin mejorar, el entrenamiento terminó en la época 8. Se conservaron los pesos de la época 5, con exactitud de validación 0.8204 y F1 macro 0.8151. La parada temprana no descartó esos pesos: el checkpoint guardado corresponde a la mejor pérdida de validación.
 
 <p align="center">
-  <img src="data/processed/v2_1/evaluation/test/v2_1/training_history.png" alt="Historial de entrenamiento de la CNN v2.1" width="70%">
+  <img src="data/processed/v2_1/evaluation/test/v2_1/training_history.png" alt="Historial de entrenamiento de la CNN v2.1" width="100%">
 </p>
 
 Las curvas muestran que la pérdida de entrenamiento disminuyó de forma constante. La pérdida y las métricas de validación fluctuaron entre épocas; por eso la selección se basó en la menor pérdida de validación y no en la última época ni en la pérdida de entrenamiento.
@@ -712,20 +712,42 @@ La v2.1 acertó **482 galaxias más**: 443 aciertos adicionales en la clase `spi
 
 **Qué mide y qué no mide esta comparación.** Esta tabla compara el **baseline contra la v2.1**, no la v2 contra la v2.1. Por eso la diferencia de 482 aciertos mezcla tres efectos: la arquitectura (cuatro bloques, BatchNorm y capa intermedia), el presupuesto de entrenamiento (ver la tabla de épocas) y el mayor volumen de datos de entrenamiento. No se puede afirmar cuánto de la mejora se debe a los datos adicionales. Los números de la v2 en el holdout anterior de part3 (F1 macro 0.8096) y de la v2.1 en el test nuevo (0.8165) provienen de **muestras distintas** y no deben compararse directamente como efecto de la ampliación.
 
-**Comparación pendiente.** La v2 nunca vio part3, así que puede evaluarse sobre este mismo test nuevo sin ningún sesgo adicional. Eso aislaría el efecto de los datos ampliados. Queda pendiente ejecutar:
 
-```bash
-python metrics.py \
-  --split test \
-  --test-file data/processed/v2_1/splits/test.csv \
-  --model v2 \
-  --model-name v2 \
-  --v2-model data/processed/models/spiral_arms_cnn_v2.pt \
-  --v2-history data/processed/models/training_history_v2.csv \
-  --output-dir data/processed/v2_1/evaluation
-```
+### `visualize_cnn.py`: visualización de lo que aprende la CNN
 
-El test ya fue consultado: sus métricas sirven para informar esta evaluación y no deben usarse para ajustar hiperparámetros ni seleccionar una nueva variante. Los resúmenes, reportes por clase, predicciones y gráficas se guardaron en `data/processed/v2_1/evaluation/test/`. Los archivos `train.csv`, `validation.csv` y `test.csv` permanecen en `data/processed/v2_1/splits/`.
+<p align="center">
+  <img src="data/processed/visualizations/feature_maps_J000005.00-051233.9.png" alt="Historial de entrenamiento de la CNN v2.1" width="100%">
+</p>
+
+Un ultimo resultado que podemos obtener, es mediante el codigo ```visualize_cnn.py``` el cual genera imágenes que permiten inspeccionar un checkpoint ya entrenado (baseline, v2 o v2.1). No entrena ni modifica nada: solo lee el checkpoint y un CSV, y guarda PNG en `data/processed/visualizations/`.
+
+**Qué genera**
+
+| Modo (`--mode`) | Archivo de salida | Qué muestra |
+|---|---|---|
+| `filters` | `first_layer_filters.png` | Los filtros 3×3 RGB de la primera convolución. |
+| `feature-maps` | `feature_maps_<iauname>.png` | Para cada galaxia, la entrada y los canales con mayor activación de cada bloque convolucional. |
+| `gradcam` | `gradcam.png` | Mapa de calor con las zonas que más influyen en la decisión del modelo. |
+| `all` (por defecto) | Los tres anteriores | Filtros, feature maps y Grad-CAM. |
+
+
+**Parámetros**
+
+| Parámetro | Por defecto | Descripción |
+|---|---|---|
+| `--model-file` | `data/processed/models/spiral_arms_cnn_v2_1.pt` | Checkpoint a visualizar. |
+| `--csv` | `data/processed/v2_1/splits/validation.csv` | CSV del que se eligen las galaxias. Requiere `image_path` y `label`. |
+| `--mode` | `all` | `filters`, `feature-maps`, `gradcam` o `all`. |
+| `--ids` | sin valor | `iauname` de las galaxias a visualizar. Si se omite, se eligen al azar. |
+| `--n-per-class` | `2` | Galaxias por clase cuando no se usa `--ids`. |
+| `--errors` | desactivado | Elige galaxias que el modelo clasifica mal, en vez de al azar. |
+| `--target` | `pred` | Clase que explica Grad-CAM: la predicha (`pred`) o una forzada (`yes`, `no`). |
+| `--channels` | `8` | Canales mostrados por bloque (los de mayor activación media). |
+| `--seed` | `42` | Semilla de la selección aleatoria. |
+| `--output-dir` | `data/processed/visualizations` | Carpeta de salida. |
+| `--device` | `auto` | `auto`, `cpu` o `cuda`. |
+
+
 
 ## Resumen de resultados
 
